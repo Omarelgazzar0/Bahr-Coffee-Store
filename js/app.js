@@ -559,6 +559,10 @@ class AppController {
       this._syncTaxRate();
       this._renderCart();
     });
+    document.getElementById('taxTotal')?.addEventListener('input', () => {
+      this._syncTaxFromTotal();
+      this._renderCart();
+    });
     document.getElementById('btnSaveOrder')?.addEventListener('click', () => this._saveOrder());
     document.getElementById('btnClearOrder')?.addEventListener('click', () => this._clearOrder(true));
     document.getElementById('btnAddItem')?.addEventListener('click', () => this._addCatalogItem());
@@ -607,6 +611,22 @@ class AppController {
 
   // ── Tax field sync ─────────────────────────────────────────────
 
+  /** Current tax rate from the field; only an empty/invalid field falls back to 20 (0% is valid). */
+  _taxRate() {
+    const v = parseFloat(document.getElementById('taxRate')?.value);
+    return Number.isFinite(v) ? v : 20;
+  }
+
+  /** Total typed → tax = total − subtotal, then derive the rate from it. */
+  _syncTaxFromTotal() {
+    const total    = parseFloat(document.getElementById('taxTotal')?.value);
+    const subtotal = Catalog.getCartTotals(0).subtotal;
+    const rateEl   = document.getElementById('taxRate');
+    if (!rateEl || !(subtotal > 0) || !Number.isFinite(total)) return;
+    const tax = Math.max(0, total - subtotal);            // total below subtotal → 0 tax
+    rateEl.value = (tax / subtotal * 100).toFixed(6);     // 6 dp keeps the total exact to the cent
+  }
+
   /** % changed → recompute EGP from current subtotal. */
   _syncTaxEGP() {
     const rate     = parseFloat(document.getElementById('taxRate')?.value) || 0;
@@ -620,7 +640,7 @@ class AppController {
     const egp      = parseFloat(document.getElementById('taxRateEGP')?.value) || 0;
     const subtotal = Catalog.getCartTotals(0).subtotal;
     const rateEl   = document.getElementById('taxRate');
-    if (rateEl && subtotal > 0) rateEl.value = (egp / subtotal * 100).toFixed(4);
+    if (rateEl && subtotal > 0) rateEl.value = (egp / subtotal * 100).toFixed(6);
   }
 
   // ── Cart panel ─────────────────────────────────────────────────
@@ -631,7 +651,7 @@ class AppController {
   }
 
   _renderCart() {
-    const taxRate = parseFloat(document.getElementById('taxRate')?.value) || 20;
+    const taxRate = this._taxRate();
     const lines   = Catalog.getCartItems();
     const totals  = Catalog.getCartTotals(taxRate);
 
@@ -639,6 +659,11 @@ class AppController {
     const egpEl = document.getElementById('taxRateEGP');
     if (egpEl && document.activeElement !== egpEl) {
       egpEl.value = totals.subtotal > 0 ? totals.taxAmount.toFixed(2) : '';
+    }
+
+    const totalEl = document.getElementById('taxTotal');
+    if (totalEl && document.activeElement !== totalEl) {
+      totalEl.value = totals.subtotal > 0 ? totals.grandTotal.toFixed(2) : '';
     }
 
     const itemsEl  = document.getElementById('cartItems');
@@ -696,7 +721,7 @@ class AppController {
     const mobile  = document.getElementById('custMobile')?.value.trim();
     const address = document.getElementById('custAddr')?.value.trim();
     const notes   = document.getElementById('orderNotes')?.value.trim();
-    const taxRate = parseFloat(document.getElementById('taxRate')?.value) || 20;
+    const taxRate = this._taxRate();
     const payment = document.querySelector('.pill.active')?.dataset.val || 'Cash';
 
     if (!name) {

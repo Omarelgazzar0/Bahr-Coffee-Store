@@ -456,6 +456,9 @@ select option { background: var(--deep); }
     flex-direction: column;
 }
 
+/* The Total field sits on its own full-width row under Rate / Amount */
+.tax-total-field { grid-column: 1 / -1; }
+
 
 /* ── 9. PAYMENT PILLS ──────────────────────────────────────────────── */
 .pill-group { display: flex; gap: 0.4rem; flex-wrap: wrap; }
